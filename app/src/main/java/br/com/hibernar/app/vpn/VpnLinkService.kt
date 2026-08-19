@@ -24,7 +24,26 @@ class VpnLinkService : NotificationListenerService() {
         const val PKG_SURFSHARK = "com.surfshark.vpnclient.android"
 
         /** Espera antes de religar: o túnel anterior precisa terminar de cair. */
-        private const val RECONNECT_DELAY_MS = 3_000L
+        private const val RECONNECT_DELAY_MS = 5_000L
+
+        /** Silêncio depois de agir, ou quando o usuário abre o Tailscale. */
+        private const val SUPPRESS_MS = 90_000L
+
+        @Volatile
+        private var suppressUntil = 0L
+
+        /**
+         * Chamado quando o Tailscale vem para o primeiro plano. Enquanto o
+         * usuário está mexendo nele, o app não disputa o slot de VPN.
+         */
+        fun suppress(reason: String) {
+            suppressUntil = android.os.SystemClock.elapsedRealtime() + SUPPRESS_MS
+            SurfsharkClicker.cancelRequest()
+            SurfsharkClicker.report(reason)
+        }
+
+        fun suppressed(): Boolean =
+            android.os.SystemClock.elapsedRealtime() < suppressUntil
 
         private val _tailscaleOn = MutableStateFlow(false)
         val tailscaleOn: StateFlow<Boolean> = _tailscaleOn
@@ -76,6 +95,10 @@ class VpnLinkService : NotificationListenerService() {
         wasTailscaleOn = tailscale
 
         if (!cfg.vpnLinkEnabled) return
+        if (suppressed()) {
+            cancelReconnect()
+            return
+        }
 
         if (tailscaleJustLeft && !surfshark) {
             scheduleReconnect()
@@ -89,7 +112,9 @@ class VpnLinkService : NotificationListenerService() {
         cancelReconnect()
         val task = Runnable {
             // Reconfirma: o usuário pode ter religado o Tailscale nesses segundos.
-            if (_tailscaleOn.value || _surfsharkOn.value) return@Runnable
+            if (_tailscaleOn.value || _surfsharkOn.value || suppressed()) return@Runnable
+            // Silencia já ao agir: evita disputar o slot se o usuário voltar ao Tailscale.
+            suppressUntil = android.os.SystemClock.elapsedRealtime() + SUPPRESS_MS
             SurfsharkClicker.requestConnect(this)
             runCatching {
                 packageManager.getLaunchIntentForPackage(PKG_SURFSHARK)?.let {

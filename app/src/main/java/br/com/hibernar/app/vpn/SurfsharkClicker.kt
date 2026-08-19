@@ -60,6 +60,15 @@ class SurfsharkClicker : AccessibilityService() {
         private fun clearRequest() {
             requestedAt = 0L
         }
+
+        /** Cancela qualquer religamento pendente, de fora da classe. */
+        fun cancelRequest() {
+            requestedAt = 0L
+        }
+
+        fun report(text: String) {
+            _lastAction.value = text
+        }
     }
 
     override fun onServiceConnected() {
@@ -74,6 +83,12 @@ class SurfsharkClicker : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // O usuário abriu o Tailscale: sair da frente e não disputar o slot de VPN.
+        if (event?.packageName == VpnLinkService.PKG_TAILSCALE) {
+            VpnLinkService.suppress("Tailscale em uso — religamento pausado")
+            return
+        }
+
         if (!requestActive()) return
         if (event?.packageName != VpnLinkService.PKG_SURFSHARK) return
 

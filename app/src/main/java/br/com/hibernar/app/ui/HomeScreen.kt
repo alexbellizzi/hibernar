@@ -302,7 +302,7 @@ fun HomeScreen() {
             )
             ToggleRow(
                 title = "Religar o Surfshark",
-                subtitle = "Espera 3 s depois que o Tailscale cai, abre o Surfshark e toca em conectar.",
+                subtitle = "Espera 5 s depois que o Tailscale cai e reconecta o Surfshark. Fica em silêncio por 90 s sempre que você abre o Tailscale.",
                 checked = cfg.vpnLinkEnabled,
                 enabled = notifAccess && accessAccess,
                 onChange = { on -> save { it.copy(vpnLinkEnabled = on) } }
@@ -327,7 +327,7 @@ fun HomeScreen() {
             PermissionRow(
                 label = "Acessibilidade",
                 ok = accessAccess,
-                detail = "Necessária só para tocar no botão do Surfshark. O serviço está limitado a enxergar apenas esse app.",
+                detail = "Toca no botão do Surfshark e detecta quando você abre o Tailscale. Limitado a esses dois apps.",
                 actionLabel = if (accessAccess) null else "Conceder",
                 onAction = {
                     runCatching {
