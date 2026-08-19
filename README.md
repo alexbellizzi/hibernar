@@ -18,6 +18,16 @@ Desligar o celular por app é impossível no Android: `android.permission.SHUTDO
 
 Desligar o Bluetooth também virou exclusividade de root: `BluetoothAdapter.disable()` foi removido na API 33.
 
+## Vínculo Tailscale x Surfshark
+
+O Android permite apenas uma VPN ativa por vez, então ligar o Tailscale já derruba o Surfshark sem precisar de nada. O app cobre o outro lado: quando o Tailscale sai do ar, ele espera 3 segundos, abre o Surfshark e toca no botão de conectar.
+
+A detecção de qual VPN está ativa é feita pelas notificações persistentes dos dois apps — mais confiável que o callback de rede, que não informa a quem pertence o túnel. O toque no botão usa um serviço de acessibilidade restrito, por declaração no manifesto, a enxergar somente `com.surfshark.vpnclient.android`.
+
+Exige duas permissões concedidas na interface do app, ambas sem ADB: acesso às notificações e acessibilidade.
+
+Limitação conhecida: o Surfshark não publica intent de automação, então o caminho é o toque na tela. Se o app mudar os rótulos dos botões, a lista em `SurfsharkClicker.CONNECT_LABELS` precisa ser atualizada.
+
 ## Moto Edge 20
 
 O aparelho não tem root de fábrica, então o app opera na via `WRITE_SECURE_SETTINGS`. Nessa geração de Android o modo avião responde bem à gravação da configuração, que é o caminho usado aqui.
@@ -36,7 +46,7 @@ adb shell pm grant br.com.hibernar.app android.permission.WRITE_SECURE_SETTINGS
 
 O botão "Copiar comando ADB" dentro do app coloca essa linha na área de transferência.
 
-Sem computador: o Android 11 em diante tem depuração sem fio, e apps como o LADB rodam o comando no próprio aparelho.
+Sem computador: ative a **depuração sem fio** nas Opções do desenvolvedor, use "Parear dispositivo com código" e rode o comando pelo LADB, no próprio aparelho. A permissão fica gravada para sempre; depois é só desligar a depuração sem fio.
 
 4. Pronto. O app abre já ligado, com limiar de 15%, janela das 20h às 6h e alarme às 8h. Só mexa se quiser mudar algo.
 

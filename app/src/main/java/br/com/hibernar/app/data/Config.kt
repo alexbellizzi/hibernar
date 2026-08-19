@@ -27,6 +27,8 @@ data class Config(
     /** Desligamento real (exige root). */
     val rootShutdown: Boolean = false,
     val rtcWake: Boolean = true,
+    /** Religa o Surfshark quando o Tailscale é desligado. */
+    val vpnLinkEnabled: Boolean = false,
     /** Sai da hibernação sozinho ao conectar o carregador. */
     val wakeOnCharge: Boolean = true,
     /** Estado. */
@@ -75,6 +77,7 @@ object ConfigRepo {
             cutBluetooth = p.getBoolean("cutBluetooth", d.cutBluetooth),
             rootShutdown = p.getBoolean("rootShutdown", d.rootShutdown),
             rtcWake = p.getBoolean("rtcWake", d.rtcWake),
+            vpnLinkEnabled = p.getBoolean("vpnLinkEnabled", d.vpnLinkEnabled),
             wakeOnCharge = p.getBoolean("wakeOnCharge", d.wakeOnCharge),
             hibernating = p.getBoolean("hibernating", d.hibernating),
             hibernatedAt = p.getLong("hibernatedAt", d.hibernatedAt),
@@ -101,6 +104,7 @@ object ConfigRepo {
             putBoolean("cutBluetooth", next.cutBluetooth)
             putBoolean("rootShutdown", next.rootShutdown)
             putBoolean("rtcWake", next.rtcWake)
+            putBoolean("vpnLinkEnabled", next.vpnLinkEnabled)
             putBoolean("wakeOnCharge", next.wakeOnCharge)
             putBoolean("hibernating", next.hibernating)
             putLong("hibernatedAt", next.hibernatedAt)

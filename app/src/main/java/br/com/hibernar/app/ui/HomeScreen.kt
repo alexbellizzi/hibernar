@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,6 +53,8 @@ import br.com.hibernar.app.data.ConfigRepo
 import br.com.hibernar.app.service.BatteryMonitorService
 import br.com.hibernar.app.system.HibernationManager
 import br.com.hibernar.app.system.SystemController
+import br.com.hibernar.app.vpn.SurfsharkClicker
+import br.com.hibernar.app.vpn.VpnLinkService
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -108,6 +111,11 @@ fun HomeScreen() {
         value = withContext(Dispatchers.IO) { SystemController.hasRoot() }
     }
     val hasAdb = SystemController.hasSecureSettings(context)
+    val notifAccess = remember(tick) { VpnLinkService.isEnabled(context) }
+    val accessAccess = remember(tick) { SurfsharkClicker.isEnabled(context) }
+    val tailscaleOn by VpnLinkService.tailscaleOn.collectAsStateWithLifecycle()
+    val surfsharkOn by VpnLinkService.surfsharkOn.collectAsStateWithLifecycle()
+    val lastVpnAction by SurfsharkClicker.lastAction.collectAsStateWithLifecycle()
     val optimized = SystemController.ignoringBatteryOptimizations(context)
 
     Column(
@@ -279,6 +287,86 @@ fun HomeScreen() {
                 subtitle = "Restaura tudo assim que você põe na tomada.",
                 checked = cfg.wakeOnCharge,
                 onChange = { on -> save { it.copy(wakeOnCharge = on) } }
+            )
+        }
+
+        // ---------- vpn ----------
+        SectionLabel("Tailscale e Surfshark")
+        Card {
+            Text(
+                "O Android só deixa uma VPN ativa por vez, então ligar o Tailscale já derruba o Surfshark sozinho. O que o app faz é religar o Surfshark quando o Tailscale sai do ar.",
+                color = Ink.Muted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+            ToggleRow(
+                title = "Religar o Surfshark",
+                subtitle = "Espera 3 s depois que o Tailscale cai, abre o Surfshark e toca em conectar.",
+                checked = cfg.vpnLinkEnabled,
+                enabled = notifAccess && accessAccess,
+                onChange = { on -> save { it.copy(vpnLinkEnabled = on) } }
+            )
+
+            HorizontalDivider(color = Ink.Line, modifier = Modifier.padding(vertical = 6.dp))
+
+            PermissionRow(
+                label = "Acesso às notificações",
+                ok = notifAccess,
+                detail = "É assim que o app sabe qual VPN está ativa, sem precisar de root.",
+                actionLabel = if (notifAccess) null else "Conceder",
+                onAction = {
+                    runCatching {
+                        context.startActivity(
+                            Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+            )
+            PermissionRow(
+                label = "Acessibilidade",
+                ok = accessAccess,
+                detail = "Necessária só para tocar no botão do Surfshark. O serviço está limitado a enxergar apenas esse app.",
+                actionLabel = if (accessAccess) null else "Conceder",
+                onAction = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+            )
+
+            HorizontalDivider(color = Ink.Line, modifier = Modifier.padding(vertical = 6.dp))
+
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Metric(
+                    "Tailscale",
+                    if (tailscaleOn) "ligado" else "desligado",
+                    Modifier.weight(1f)
+                )
+                Metric(
+                    "Surfshark",
+                    if (surfsharkOn) "ligado" else "desligado",
+                    Modifier.weight(1f)
+                )
+            }
+            if (lastVpnAction.isNotBlank()) {
+                Text(
+                    lastVpnAction,
+                    color = Ink.Muted,
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            Text(
+                "Se os dois indicadores acima nunca mudarem, os nomes de pacote não batem com a sua versão dos apps — me avise para eu ajustar.",
+                color = Ink.Muted,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
 

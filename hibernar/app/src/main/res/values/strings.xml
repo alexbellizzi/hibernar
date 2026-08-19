@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Hibernar</string>
-    <string name="accessibility_description">Toca no botão de conectar do Surfshark quando o Tailscale é desligado. Só enxerga o app do Surfshark, nenhum outro.</string>
-</resources>
